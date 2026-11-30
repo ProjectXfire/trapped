@@ -1,38 +1,200 @@
 .container {
-  width: 100%;
-  height: 100%;
   position: relative;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--purple-color-4) var(--purple-color-2);
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(141, 81, 209, 0.18), transparent 42%),
+    linear-gradient(180deg, rgba(18, 8, 28, 0.2), transparent 30%);
+}
+
+.phase {
+  flex-shrink: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px auto 0;
+  padding: 8px 16px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  border-radius: 999px;
+  background: rgba(26, 10, 36, 0.82);
+  border: 1px solid rgba(211, 164, 77, 0.55);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  color: var(--orange-color-2);
+  backdrop-filter: blur(6px);
+}
+
+.phase__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--orange-color-3);
+  box-shadow: 0 0 10px var(--orange-color-3);
+  animation: phase-dot 1.2s ease-in-out infinite;
+}
+
+.phase--dig .phase__dot {
+  background: var(--red-color-1);
+  box-shadow: 0 0 10px var(--red-color-1);
+}
+
+.phase__name {
+  color: var(--orange-color-1);
+  font-size: 1.35rem;
+  letter-spacing: 0.03em;
+}
+
+.phase__action {
+  font-size: 1.15rem;
 }
 
 .blocked-background {
   min-width: 100%;
   min-height: 100%;
   position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 3rem;
-  text-align: center;
-  background-color: var(--black-opacity-color);
-  color: var(--orange-color-1);
-  font-weight: bold;
-  line-height: 3rem;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(74, 32, 110, 0.35), transparent 55%),
+    rgba(8, 4, 14, 0.72);
   z-index: 10;
+  animation: overlay-in 280ms ease-out both;
+}
+
+.blocked-background__card {
+  max-width: 320px;
+  padding: 22px 26px 18px;
+  text-align: center;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(50, 22, 87, 0.92), rgba(22, 10, 18, 0.94));
+  border: 1px solid rgba(211, 164, 77, 0.7);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  animation: card-pop 420ms cubic-bezier(0.18, 1.2, 0.4, 1) both;
 }
 
 .blocked-background__text {
-  max-width: 300px;
+  color: var(--orange-color-1);
+  font-weight: bold;
+  font-size: 2.4rem;
+  line-height: 2.5rem;
+  text-shadow: 0 0 12px rgba(211, 164, 77, 0.45);
+}
+
+.blocked-background__hint {
+  margin-top: 8px;
+  color: var(--orange-color-2);
+  font-size: 1.2rem;
 }
 
 .gameboard-container {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--purple-color-4) var(--purple-color-2);
+}
+
+.gameboard-center {
+  box-sizing: border-box;
   display: flex;
-  justify-content: flex-start;
+  width: max-content;
+  height: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  padding: 18px 16px 28px;
+}
+
+.tray {
+  flex: 0 0 auto;
+  margin: auto;
+  padding: 14px;
+  border-radius: 22px;
+  background:
+    linear-gradient(145deg, rgba(92, 58, 28, 0.95), rgba(28, 14, 22, 0.98) 62%),
+    #2a160e;
+  box-shadow:
+    0 22px 40px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 220, 160, 0.28),
+    inset 0 0 0 2px rgba(116, 73, 8, 0.8);
 }
 
 .gameboard {
-  padding: 15px 20px;
+  margin: 0;
+  list-style: none;
+  width: max-content;
   display: grid;
+  gap: 3px;
+  padding: 8px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(141, 81, 209, 0.18), transparent 40%),
+    #140c12;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes phase-dot {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes card-pop {
+  from {
+    transform: translateY(10px) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phase__dot,
+  .blocked-background,
+  .blocked-background__card {
+    animation: none;
+  }
+}
+
+@media (width < 768px) {
+  .phase__name {
+    font-size: 1.15rem;
+  }
+
+  .phase__action {
+    font-size: 1rem;
+  }
+
+  .blocked-background__text {
+    font-size: 1.8rem;
+    line-height: 2rem;
+  }
 }

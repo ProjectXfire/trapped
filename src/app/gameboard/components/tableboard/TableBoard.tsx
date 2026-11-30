@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { getRandomNumber } from "@/shared/utils/random-number";
 import { useTableBoard } from "../../states/useTableBoard";
 import styles from "./styles.module.css";
 import { ToastMessage } from "@/shared/components/messages";
 import { hasChance } from "@/shared/utils/has-change";
-import Block from "../block/Block";
+import Block, { type BlockHint } from "../block/Block";
 
 function TableBoard(): React.ReactElement {
   const table = useTableBoard((s) => s.tableboard);
@@ -23,6 +24,36 @@ function TableBoard(): React.ReactElement {
   const setAWinner = useTableBoard((s) => s.setAWinner);
   const setPlayerInfo = useTableBoard((s) => s.setPlayerInfo);
   const setHoleInBlock = useTableBoard((s) => s.setHoleInBlock);
+  const [flashes, setFlashes] = useState<Record<string, number>>({});
+
+  const activePlayer = players[playerTurn];
+  const legalMoves = new Set(
+    tableStatus === "playing" && activePlayer?.status === "move"
+      ? activePlayer.posibleMovements.filter((pos) => {
+          const [column, row] = pos.split(":").map(Number);
+          return table[column]?.[row]?.status === "empty";
+        })
+      : []
+  );
+
+  const mark = (...cells: Array<[number, number]>): void => {
+    const id = Date.now();
+    setFlashes((current) => {
+      const next = { ...current };
+      cells.forEach(([column, row], index) => {
+        next[`${column}:${row}`] = id + index;
+      });
+      return next;
+    });
+  };
+
+  const hintFor = (column: number, row: number, status: string): BlockHint => {
+    if (tableStatus !== "playing" || !activePlayer) return "blocked";
+    if (activePlayer.status === "move") {
+      return legalMoves.has(`${column}:${row}`) ? "move" : "blocked";
+    }
+    return status === "empty" ? "dig" : "blocked";
+  };
 
   const handleBlock = (column: number, row: number): void => {
     if (tableStatus !== "playing") return;
@@ -44,6 +75,7 @@ function TableBoard(): React.ReactElement {
         setMaxMovementsToPlayer(activePlayer.name, movements);
         setPosition(activePlayer.name, { column, row });
         setPlayerInfo(activePlayer.name, { movements: activePlayer.movements + 1 });
+        mark([column, row]);
         ToastMessage.success(`${activePlayer.name} has additional move`);
         return;
       }
@@ -51,6 +83,7 @@ function TableBoard(): React.ReactElement {
       setPosition(activePlayer.name, { column, row });
       setMaxMovementsToPlayer(activePlayer.name, maxMovements);
       setPlayerInfo(activePlayer.name, { movements: activePlayer.movements + 1 });
+      mark([column, row]);
     }
     if (activePlayer.status === "add-hole") {
       if (table[column][row].status === "occupied") return;
@@ -61,6 +94,7 @@ function TableBoard(): React.ReactElement {
         setHoleInBlock(column, row);
         setPlayerInfo(activePlayer.name, { blocksRemoved: activePlayer.blocksRemoved + 1 });
         setAWinner();
+        mark([column, row]);
         ToastMessage.success(`${activePlayer.name} can set additional hole`);
         return;
       }
@@ -68,6 +102,9 @@ function TableBoard(): React.ReactElement {
         const randomNumber = getRandomNumber(emptyBlocksIndexes.length);
         const [c, r] = emptyBlocksIndexes[randomNumber].split(":").map((v) => Number(v));
         setHoleInBlock(c, r);
+        mark([c, r], [column, row]);
+      } else {
+        mark([column, row]);
       }
       setHoleInBlock(column, row);
       setMaxHolesToPlayer(activePlayer.name, maxHoleToRemove);
@@ -79,36 +116,57 @@ function TableBoard(): React.ReactElement {
   };
 
   return (
-    <div
-      className={styles.container}
-      style={{ overflow: tableStatus !== "playing" ? "hidden" : "auto" }}
-    >
+    <div className={styles.container}>
+      {tableStatus === "playing" && activePlayer && (
+        <div
+          className={`${styles.phase} ${activePlayer.status === "add-hole" ? styles["phase--dig"] : ""}`}
+        >
+          <span className={styles.phase__dot} />
+          <span className={styles.phase__name}>{activePlayer.name}</span>
+          <span className={styles.phase__action}>
+            {activePlayer.status === "move" ? "move to a lit tile" : "dig a hole"}
+          </span>
+        </div>
+      )}
       {tableStatus !== "playing" && (
         <div className={styles["blocked-background"]}>
-          <p className={styles["blocked-background__text"]}>Create a New Game 🕹️</p>
+          <div className={styles["blocked-background__card"]}>
+            <p className={styles["blocked-background__text"]}>Create a New Game</p>
+            <p className={styles["blocked-background__hint"]}>The floor is waiting</p>
+          </div>
         </div>
       )}
       <div className={styles["gameboard-container"]}>
-        <ul
-          className={styles.gameboard}
-          style={{
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            gridTemplateRows: `repeat(${columns}, 1fr)`,
-          }}
-        >
-          {table.map((rows, i) =>
-            rows.map((block, k) => (
-              <Block
-                key={`${i}${k}`}
-                players={players}
-                blockStatus={block.status}
-                position={[i, k]}
-                onClick={handleBlock}
-                turn={playerTurn}
-              />
-            ))
-          )}
-        </ul>
+        <div className={styles["gameboard-center"]}>
+          <div className={styles.tray}>
+            <ul
+              className={styles.gameboard}
+              style={{
+                gridTemplateColumns: `repeat(${columns}, max-content)`,
+                gridTemplateRows: `repeat(${columns}, max-content)`,
+              }}
+            >
+            {table.map((rows, i) =>
+              rows.map((block, k) => {
+                const pos = `${i}:${k}`;
+                return (
+                  <Block
+                    key={pos}
+                    players={players}
+                    blockStatus={block.status}
+                    position={[i, k]}
+                    onClick={handleBlock}
+                    turn={playerTurn}
+                    hint={hintFor(i, k, block.status)}
+                    tone={((i + k) % 2) as 0 | 1}
+                    flashId={flashes[pos]}
+                  />
+                );
+              })
+            )}
+            </ul>
+          </div>
+        </div>
       </div>
     </div>
   );
